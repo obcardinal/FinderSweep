@@ -18,19 +18,10 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            HStack(spacing: 12) {
-                headingIcon.accessibilityHidden(true)
-
-                Text("System")
-                    .font(.title2.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-
-                Spacer()
-
-                sweepButton
+            VStack(alignment: .leading, spacing: 12) {
+                sectionHeading("System")
+                systemOptions
             }
-
-            systemOptions
 
             Divider()
 
@@ -42,7 +33,12 @@ struct SettingsView: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 12) {
-                sectionHeading("Manual closing")
+                HStack {
+                    sectionHeading("Manual closing")
+                    Spacer()
+                    sweepButton
+                }
+
                 shortcutControls
             }
         }
@@ -103,20 +99,6 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
-        }
-    }
-
-    @ViewBuilder
-    private var headingIcon: some View {
-        let icon = Image(systemName: "macwindow")
-            .font(.system(size: 20, weight: .medium))
-            .foregroundStyle(Color.accentColor)
-            .frame(width: 42, height: 42)
-
-        if #available(macOS 26.0, *) {
-            icon.glassEffect(.regular, in: .rect(cornerRadius: 12))
-        } else {
-            icon.background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
         }
     }
 
