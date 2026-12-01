@@ -10,6 +10,12 @@ FinderSweep is a native macOS menu bar utility that closes Finder windows on dem
 
 Manual closing remains available while automatic closing is paused. Finder stays running and desktop items stay visible.
 
+## Startup and menu bar
+
+- **Open at Login** is on by default. macOS manages the login item, and System Settings may request approval.
+- **Hide main window at launch** is on by default. Turn it off to show Settings when FinderSweep launches.
+- **Hide menu bar icon** is off by default. With the icon hidden, FinderSweep keeps running. Open FinderSweep again from Finder to show Settings and restore the icon.
+
 ## Automatic closing
 
 Choose a mode and an interval in **Settings...**.

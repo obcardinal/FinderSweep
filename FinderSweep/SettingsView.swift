@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor
 struct SettingsView: View {
     @ObservedObject var monitor: SweepMonitor
+    @ObservedObject var startup: StartupPreferences
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -47,6 +48,10 @@ struct SettingsView: View {
 
             Divider()
 
+            startupOptions
+
+            Divider()
+
             accessibilityStatus
         }
         .padding(24)
@@ -83,6 +88,55 @@ struct SettingsView: View {
             .font(.body.weight(.medium))
             .padding(.top, 4)
             .accessibilityHidden(true)
+    }
+
+    private var startupOptions: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Startup and visibility")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+
+            startupToggle("Open at Login", isOn: Binding(
+                get: { startup.openAtLogin },
+                set: { startup.setOpenAtLogin($0) }
+            ))
+
+            if let message = startup.loginItemMessage {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    startupHelp(message)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if startup.needsLoginItemApproval {
+                        Button("System Settings", action: startup.openLoginItemSettings)
+                            .controlSize(.small)
+                            .fixedSize()
+                    }
+                }
+            }
+
+            startupToggle("Hide main window at launch", isOn: $startup.hideMainWindowAtLaunch)
+            startupToggle("Hide menu bar icon", isOn: $startup.hideMenuBarIcon)
+
+            if startup.hideMenuBarIcon {
+                startupHelp("Open FinderSweep again from Finder to show Settings.")
+            }
+        }
+        .toggleStyle(.switch)
+    }
+
+    private func startupToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityLabel(Text(title))
+    }
+
+    private func startupHelp(_ message: String) -> some View {
+        Text(message)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var accessibilityStatus: some View {

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @main
@@ -17,8 +18,10 @@ enum FinderSweepApplication {
 @MainActor
 private final class AppDelegate: NSObject, NSApplicationDelegate {
     private let monitor = SweepMonitor()
+    private let startup = StartupPreferences()
     private let menu = NSMenu()
     private var statusItem: NSStatusItem?
+    private var statusVisibility: AnyCancellable?
     private var pauseItem: NSMenuItem?
     private var settingsWindow: NSWindow?
 
@@ -26,7 +29,21 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         configureMenu()
         configureStatusItem()
+        startup.prepareAtLaunch()
         monitor.start()
+
+        if !startup.hideMainWindowAtLaunch {
+            showSettings()
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        startup.refreshLoginItemStatus()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showSettings()
+        return false
     }
 
     private func configureStatusItem() {
@@ -42,12 +59,16 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         button.action = #selector(handleStatusClick(_:))
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         statusItem = item
+        statusVisibility = startup.$hideMenuBarIcon.sink { [weak item] hidden in
+            item?.isVisible = !hidden
+        }
     }
 
     private func configureMenu() {
         let pause = makeItem("Pause", action: #selector(togglePause))
         pauseItem = pause
         menu.addItem(pause)
+        menu.addItem(.separator())
         menu.addItem(makeItem("About FinderSweep", action: #selector(showAbout)))
         menu.addItem(.separator())
         menu.addItem(makeItem("Settings...", action: #selector(showSettings), key: ","))
@@ -90,7 +111,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showSettings() {
         if settingsWindow == nil {
-            let controller = NSHostingController(rootView: SettingsView(monitor: monitor))
+            let controller = NSHostingController(rootView: SettingsView(monitor: monitor, startup: startup))
             let window = NSWindow(contentViewController: controller)
             window.title = "FinderSweep Settings"
             window.styleMask = [.titled, .closable]
