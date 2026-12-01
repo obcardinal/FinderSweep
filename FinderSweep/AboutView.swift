@@ -36,8 +36,7 @@ enum FinderSweepAboutPanel {
             ?? bundle.object(forInfoDictionaryKey: "CFBundleName") as? String
             ?? "FinderSweep"
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-        let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String
-        let releaseDate = build.flatMap(releaseDate(from:))
+        let releaseDate = bundle.object(forInfoDictionaryKey: "FinderSweepReleaseDate") as? Date
 
         var options: [NSApplication.AboutPanelOptionKey: Any] = [
             .applicationName: name,
@@ -65,6 +64,8 @@ enum FinderSweepAboutPanel {
         let result = NSMutableAttributedString(attributedString: spacer(height: 6))
         if let releaseDate {
             let formatter = DateFormatter()
+            formatter.calendar = Calendar(identifier: .gregorian)
+            formatter.locale = .autoupdatingCurrent
             formatter.dateStyle = .medium
             formatter.timeZone = TimeZone(secondsFromGMT: 0)
             let date = formatter.string(from: releaseDate)
@@ -142,18 +143,5 @@ enum FinderSweepAboutPanel {
                 accessibilityName: [contact.label],
             ], range: NSRange(location: 0, length: link.length))
         return link
-    }
-
-    private static func releaseDate(from build: String) -> Date? {
-        guard build.count == 14, build.utf8.allSatisfy({ (48...57).contains($0) }) else {
-            return nil
-        }
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyyMMddHHmmss"
-        formatter.isLenient = false
-        return formatter.date(from: build)
     }
 }
