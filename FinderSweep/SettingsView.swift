@@ -21,7 +21,7 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 headingIcon.accessibilityHidden(true)
 
-                Text("Automatic closing")
+                Text("System")
                     .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
 
@@ -30,49 +30,21 @@ struct SettingsView: View {
                 sweepButton
             }
 
-            shortcutControls
+            systemOptions
 
-            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 14) {
-                GridRow(alignment: .top) {
-                    settingLabel(Text("Monitoring"))
+            Divider()
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        Picker("Monitoring", selection: $monitor.mode) {
-                            Text("Per window").tag(SweepMode.perWindow)
-                            Text("All windows").tag(SweepMode.allWindows)
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-
-                        stableMonitoringText(
-                            perWindow: "Each Finder window closes on its own timer.",
-                            allWindows: "A shared timer closes all open Finder windows together."
-                        )
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    }
-                }
-
-                GridRow(alignment: .top) {
-                    settingLabel(stableMonitoringText(perWindow: closeAfter, allWindows: closeEvery))
-
-                    Picker(monitor.mode == .perWindow ? closeAfter : closeEvery, selection: $monitor.interval) {
-                        ForEach(SweepInterval.allCases) { interval in
-                            Text("\(interval.rawValue) min").tag(interval)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                }
+            VStack(alignment: .leading, spacing: 12) {
+                sectionHeading("Automatic closing")
+                automaticClosingOptions
             }
 
             Divider()
 
-            startupOptions
-
-            Divider()
-
-            accessibilityStatus
+            VStack(alignment: .leading, spacing: 12) {
+                sectionHeading("Manual closing")
+                shortcutControls
+            }
         }
         .padding(24)
         .frame(width: 520, alignment: .leading)
@@ -90,6 +62,48 @@ struct SettingsView: View {
             }
         }
         .onDisappear(perform: stopRecordingShortcut)
+    }
+
+    private func sectionHeading(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var automaticClosingOptions: some View {
+        Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 14) {
+            GridRow(alignment: .top) {
+                settingLabel(Text("Monitoring"))
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Picker("Monitoring", selection: $monitor.mode) {
+                        Text("Per window").tag(SweepMode.perWindow)
+                        Text("All windows").tag(SweepMode.allWindows)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+
+                    stableMonitoringText(
+                        perWindow: "Each Finder window closes on its own timer.",
+                        allWindows: "A shared timer closes all open Finder windows together."
+                    )
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                }
+            }
+
+            GridRow(alignment: .top) {
+                settingLabel(stableMonitoringText(perWindow: closeAfter, allWindows: closeEvery))
+
+                Picker(monitor.mode == .perWindow ? closeAfter : closeEvery, selection: $monitor.interval) {
+                    ForEach(SweepInterval.allCases) { interval in
+                        Text("\(interval.rawValue) min").tag(interval)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
+        }
     }
 
     @ViewBuilder
@@ -153,9 +167,9 @@ struct SettingsView: View {
             }
 
             if recordingWindowNumber != nil {
-                startupHelp(recordingMessage ?? "Use Command, Option, or Control with another key. Press Escape to cancel.")
+                helpText(recordingMessage ?? "Use Command, Option, or Control with another key. Press Escape to cancel.")
             } else if let error = globalShortcut.errorMessage {
-                startupHelp(error)
+                helpText(error)
             }
         }
     }
@@ -282,12 +296,8 @@ struct SettingsView: View {
             .accessibilityHidden(true)
     }
 
-    private var startupOptions: some View {
+    private var systemOptions: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Startup and visibility")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-
             startupToggle("Open at Login", isOn: Binding(
                 get: { startup.openAtLogin },
                 set: { startup.setOpenAtLogin($0) }
@@ -295,7 +305,7 @@ struct SettingsView: View {
 
             if let message = startup.loginItemMessage {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    startupHelp(message)
+                    helpText(message)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     if startup.needsLoginItemApproval {
@@ -310,8 +320,11 @@ struct SettingsView: View {
             startupToggle("Hide menu bar icon", isOn: $startup.hideMenuBarIcon)
 
             if startup.hideMenuBarIcon {
-                startupHelp("Open FinderSweep again from Finder to show Settings.")
+                helpText("Open FinderSweep again from Finder to show Settings.")
             }
+
+            accessibilityStatus
+                .padding(.top, 6)
         }
         .toggleStyle(.switch)
     }
@@ -324,7 +337,7 @@ struct SettingsView: View {
         .accessibilityLabel(Text(title))
     }
 
-    private func startupHelp(_ message: String) -> some View {
+    private func helpText(_ message: String) -> some View {
         Text(message)
             .font(.callout)
             .foregroundStyle(.secondary)
