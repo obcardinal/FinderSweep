@@ -19,6 +19,7 @@ enum FinderSweepApplication {
 private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let monitor = SweepMonitor()
     private let startup = StartupPreferences()
+    private let globalShortcut = GlobalShortcut()
     private let menu = NSMenu()
     private var statusItem: NSStatusItem?
     private var statusVisibility: AnyCancellable?
@@ -32,6 +33,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         configureStatusItem()
         startup.prepareAtLaunch()
         monitor.start()
+        globalShortcut.start { [weak self] in
+            self?.monitor.closeAllNow()
+        }
 
         if !startup.hideMainWindowAtLaunch {
             showSettings()
@@ -131,7 +135,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
 
     @objc private func showSettings() {
         if settingsWindow == nil {
-            let controller = NSHostingController(rootView: SettingsView(monitor: monitor, startup: startup))
+            let controller = NSHostingController(rootView: SettingsView(
+                monitor: monitor,
+                startup: startup,
+                globalShortcut: globalShortcut
+            ))
             let window = NSWindow(contentViewController: controller)
             window.title = "FinderSweep Settings"
             window.styleMask = [.titled, .closable]

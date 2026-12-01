@@ -108,6 +108,11 @@ final class SweepMonitor: ObservableObject {
     }
 
     func requestAccessibilityPermission() {
+        if AXIsProcessTrusted() {
+            updatePermission(true)
+            return
+        }
+
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         updatePermission(AXIsProcessTrustedWithOptions(options))
     }

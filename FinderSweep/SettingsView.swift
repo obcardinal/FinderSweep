@@ -1,9 +1,17 @@
+import AppKit
+import Carbon
 import SwiftUI
 
 @MainActor
 struct SettingsView: View {
     @ObservedObject var monitor: SweepMonitor
     @ObservedObject var startup: StartupPreferences
+    @ObservedObject var globalShortcut: GlobalShortcut
+
+    @State private var recordingWindowNumber: Int?
+    @State private var shortcutEventMonitor: Any?
+    @State private var pendingShortcut: Shortcut?
+    @State private var recordingMessage: String?
 
     private let closeAfter = "Close after"
     private let closeEvery = "Close every"
@@ -16,7 +24,13 @@ struct SettingsView: View {
                 Text("Automatic closing")
                     .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
+
+                Spacer()
+
+                sweepButton
             }
+
+            shortcutControls
 
             Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 14) {
                 GridRow(alignment: .top) {
@@ -62,6 +76,20 @@ struct SettingsView: View {
         }
         .padding(24)
         .frame(width: 520, alignment: .leading)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            stopRecordingShortcut()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { notification in
+            if let window = notification.object as? NSWindow, isRecordingWindow(window) {
+                stopRecordingShortcut()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
+            if let window = notification.object as? NSWindow, isRecordingWindow(window) {
+                stopRecordingShortcut()
+            }
+        }
+        .onDisappear(perform: stopRecordingShortcut)
     }
 
     @ViewBuilder
@@ -76,6 +104,162 @@ struct SettingsView: View {
         } else {
             icon.background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
         }
+    }
+
+    @ViewBuilder
+    private var sweepButton: some View {
+        let button = Button(action: monitor.closeAllNow) {
+            Image("SweepBroom")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .frame(width: 28, height: 28)
+        }
+        .buttonBorderShape(.circle)
+        .accessibilityLabel("Close All Finder Windows")
+        .help("Close all Finder windows")
+
+        if #available(macOS 26.0, *) {
+            button.buttonStyle(.glass)
+        } else {
+            button.buttonStyle(.bordered)
+        }
+    }
+
+    private var shortcutControls: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text("Global shortcut")
+                    .font(.body.weight(.medium))
+                    .accessibilityHidden(true)
+
+                Spacer()
+
+                Text(shortcutDisplayText)
+                    .font(.body.monospaced())
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Global shortcut")
+                    .accessibilityValue(shortcutDisplayText)
+
+                if recordingWindowNumber == nil {
+                    Button("Edit…", action: startRecordingShortcut)
+                        .accessibilityLabel("Edit Global Shortcut")
+                    shortcutActions
+                } else {
+                    Button("Cancel", action: stopRecordingShortcut)
+                        .accessibilityLabel("Cancel Shortcut Recording")
+                }
+            }
+
+            if recordingWindowNumber != nil {
+                startupHelp(recordingMessage ?? "Use Command, Option, or Control with another key. Press Escape to cancel.")
+            } else if let error = globalShortcut.errorMessage {
+                startupHelp(error)
+            }
+        }
+    }
+
+    private var shortcutDisplayText: String {
+        if recordingWindowNumber != nil {
+            return pendingShortcut?.displayText ?? "Press a shortcut"
+        }
+        return globalShortcut.shortcut?.displayText ?? "Off"
+    }
+
+    private var shortcutActions: some View {
+        Menu {
+            Button("Reset to Default") {
+                globalShortcut.setShortcut(.defaultValue)
+            }
+            .disabled(globalShortcut.shortcut == .defaultValue && globalShortcut.errorMessage == nil)
+
+            Button("Disable Shortcut") {
+                globalShortcut.setShortcut(nil)
+            }
+            .disabled(globalShortcut.shortcut == nil)
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .accessibilityLabel("Shortcut Actions")
+    }
+
+    private func startRecordingShortcut() {
+        guard recordingWindowNumber == nil,
+              let window = NSApp.windows.first(where: {
+                  $0.isVisible && $0.contentViewController is NSHostingController<SettingsView>
+              })
+        else { return }
+
+        let windowNumber = window.windowNumber
+        recordingWindowNumber = windowNumber
+        recordingMessage = nil
+        globalShortcut.beginRecording()
+        shortcutEventMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.keyDown, .keyUp, .leftMouseUp, .rightMouseUp, .otherMouseUp]
+        ) { event in
+            switch event.type {
+            case .keyDown, .keyUp:
+                guard (event.window ?? NSApp.keyWindow)?.windowNumber == windowNumber else { return event }
+                return handleShortcutEvent(event)
+            default:
+                Task { @MainActor in
+                    if recordingWindowNumber == windowNumber { stopRecordingShortcut() }
+                }
+                return event
+            }
+        }
+        if shortcutEventMonitor == nil { stopRecordingShortcut() }
+    }
+
+    private func isRecordingWindow(_ window: NSWindow) -> Bool {
+        window.windowNumber == recordingWindowNumber
+    }
+
+    private func handleShortcutEvent(_ event: NSEvent) -> NSEvent? {
+        if event.type == .keyUp {
+            guard let pendingShortcut, event.keyCode == pendingShortcut.keyCode else { return event }
+            self.pendingShortcut = nil
+            if globalShortcut.setShortcut(pendingShortcut) {
+                stopRecordingShortcut()
+            } else {
+                recordingMessage = globalShortcut.errorMessage
+            }
+            return nil
+        }
+
+        if event.keyCode == UInt16(kVK_Escape) {
+            stopRecordingShortcut()
+            return nil
+        }
+        guard !event.isARepeat, pendingShortcut == nil else { return nil }
+        guard let shortcut = Shortcut(event: event) else {
+            // Let keyboard navigation leave the recorder just like a pointer click.
+            if event.keyCode == UInt16(kVK_Tab) {
+                stopRecordingShortcut()
+                return event
+            }
+            recordingMessage = "Use Command, Option, or Control with another key."
+            return nil
+        }
+
+        // Register on key release so the recording keystroke cannot trigger the action.
+        pendingShortcut = shortcut
+        recordingMessage = nil
+        return nil
+    }
+
+    private func stopRecordingShortcut() {
+        guard recordingWindowNumber != nil else { return }
+        recordingWindowNumber = nil
+        if let shortcutEventMonitor {
+            NSEvent.removeMonitor(shortcutEventMonitor)
+            self.shortcutEventMonitor = nil
+        }
+        pendingShortcut = nil
+        globalShortcut.endRecording()
     }
 
     private func stableMonitoringText(perWindow: String, allWindows: String) -> some View {

@@ -6,9 +6,9 @@ FinderSweep is a native macOS menu bar utility that closes Finder windows on dem
 
 1. Build and run the `FinderSweep` scheme in Xcode. The FinderSweep icon appears in the menu bar.
 2. FinderSweep requests Accessibility access when it opens. Follow the macOS prompt to enable FinderSweep under **System Settings → Privacy & Security → Accessibility**. You can also request access again with **Grant Access** in FinderSweep Settings.
-3. Left-click the icon to close all Finder windows immediately. Right-click to pause or start automatic closing, open About or Settings, or quit.
+3. Left-click the icon, press **Control–Option–Command–W**, or click the broom in Settings to close all Finder windows immediately. Right-click the menu bar icon to pause or start automatic closing, open About or Settings, or quit.
 
-Manual closing remains available while automatic closing is paused. Finder stays running and desktop items stay visible.
+Change or disable the global keyboard shortcut in Settings. Manual closing remains available while automatic closing is paused. Finder stays running and desktop items stay visible.
 
 ## Startup and menu bar
 
@@ -29,10 +29,14 @@ The available intervals are 1, 5, 10, 30 and 60 minutes. The default is 5 minute
 
 ## Build from source
 
-Open `FinderSweep.xcodeproj` in Xcode 26 or later or run:
+Open `FinderSweep.xcodeproj` in Xcode 26 or later or build the Debug configuration:
 
 ```sh
-xcodebuild -project FinderSweep.xcodeproj -scheme FinderSweep -configuration Release -derivedDataPath .DerivedData build
+xcodebuild -project FinderSweep.xcodeproj -scheme FinderSweep -configuration Debug -derivedDataPath .DerivedData build
 ```
 
-Open `.DerivedData/Build/Products/Release/FinderSweep.app`. FinderSweep uses the macOS Accessibility API to enumerate Finder windows and press their close buttons. The app runs locally and has no external dependencies.
+Open `.DerivedData/Build/Products/Debug/FinderSweep.app`. Debug builds use a separate bundle identifier, so their Accessibility settings are independent of the installed app.
+
+The Release configuration uses the project's Developer ID to preserve its signing identity across updates. Use the signed Release build when replacing FinderSweep in Applications.
+
+FinderSweep uses the macOS Accessibility API to enumerate Finder windows and press their close buttons. The app runs locally and has no external dependencies.
