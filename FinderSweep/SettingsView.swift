@@ -63,7 +63,7 @@ struct SettingsView: View {
 
     private func sectionHeading(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .font(.headline)
+            .font(.system(size: 15, weight: .semibold))
             .accessibilityAddTraits(.isHeader)
     }
 
