@@ -37,6 +37,6 @@ xcodebuild -project FinderSweep.xcodeproj -scheme FinderSweep -configuration Deb
 
 Open `.DerivedData/Build/Products/Debug/FinderSweep.app`. Debug builds use a separate bundle identifier, so their Accessibility settings are independent of the installed app.
 
-The Release configuration uses the project's Developer ID to preserve its signing identity across updates. Use the signed Release build when replacing FinderSweep in Applications.
+The Release configuration uses the project's Developer ID and the same designated signing requirement for every build. Update the installed copy by replacing FinderSweep in Applications with a signed Release build.
 
 FinderSweep uses the macOS Accessibility API to enumerate Finder windows and press their close buttons. The app runs locally and has no external dependencies.
