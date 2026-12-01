@@ -16,7 +16,7 @@ enum FinderSweepApplication {
 }
 
 @MainActor
-private final class AppDelegate: NSObject, NSApplicationDelegate {
+private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let monitor = SweepMonitor()
     private let startup = StartupPreferences()
     private let menu = NSMenu()
@@ -24,6 +24,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusVisibility: AnyCancellable?
     private var pauseItem: NSMenuItem?
     private var settingsWindow: NSWindow?
+    private var settingsWindowTopLeft: NSPoint?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -47,6 +48,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         showSettings()
         monitor.requestAccessibilityPermission()
         return false
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let window = settingsWindow, notification.object as? NSWindow === window else { return }
+        settingsWindowTopLeft = NSPoint(x: window.frame.minX, y: window.frame.maxY)
+        settingsWindow = nil
     }
 
     private func configureStatusItem() {
@@ -129,8 +136,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             window.title = "FinderSweep Settings"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
+            window.delegate = self
             window.setContentSize(controller.view.fittingSize)
-            window.center()
+            if let settingsWindowTopLeft {
+                window.setFrameTopLeftPoint(settingsWindowTopLeft)
+            } else {
+                window.center()
+            }
             settingsWindow = window
         }
 
