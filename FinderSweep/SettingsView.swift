@@ -15,29 +15,30 @@ struct SettingsView: View {
 
     private let closeAfter = "Close after"
     private let closeEvery = "Close every"
+    private let sectionHeadingSpacing: CGFloat = 22
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: sectionHeadingSpacing) {
                 sectionHeading("System")
                 systemOptions
             }
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: sectionHeadingSpacing) {
                 sectionHeading("Automatic closing")
                 automaticClosingOptions
             }
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    sectionHeading("Manual closing")
-                    Spacer()
-                    sweepButton
-                }
+            VStack(alignment: .leading, spacing: sectionHeadingSpacing) {
+                sectionHeading("Manual closing")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .trailing) {
+                        sweepButton
+                    }
 
                 shortcutControls
             }
