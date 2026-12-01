@@ -128,7 +128,6 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text("Global shortcut")
-                    .font(.body.weight(.medium))
                     .accessibilityHidden(true)
 
                 Spacer()
@@ -271,7 +270,6 @@ struct SettingsView: View {
 
     private func settingLabel(_ label: some View) -> some View {
         label
-            .font(.body.weight(.medium))
             .padding(.top, 4)
             .accessibilityHidden(true)
     }
