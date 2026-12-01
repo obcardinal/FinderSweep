@@ -107,6 +107,16 @@ final class SweepMonitor: ObservableObject {
         }
     }
 
+    func requestAccessibilityPermissionOnFirstLaunch() {
+        let key = "accessibility.didRequestAtLaunch"
+        guard Bundle.main.bundleIdentifier == "com.obcardinal.FinderSweep",
+              !defaults.bool(forKey: key)
+        else { return }
+
+        defaults.set(true, forKey: key)
+        requestAccessibilityPermission()
+    }
+
     func requestAccessibilityPermission() {
         if AXIsProcessTrusted() {
             updatePermission(true)

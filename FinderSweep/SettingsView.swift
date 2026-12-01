@@ -29,6 +29,11 @@ struct SettingsView: View {
 
             VStack(alignment: .leading, spacing: sectionHeadingSpacing) {
                 sectionHeading("Automatic closing")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .trailing) {
+                        automaticClosingToggle
+                    }
+
                 automaticClosingOptions
             }
 
@@ -75,6 +80,21 @@ struct SettingsView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
+    private var automaticClosingToggle: some View {
+        Toggle("Automatic closing", isOn: Binding(
+            get: { !monitor.isPaused },
+            set: { isEnabled in
+                let shouldPause = !isEnabled
+                if monitor.isPaused != shouldPause {
+                    monitor.togglePause()
+                }
+            }
+        ))
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .accessibilityLabel("Automatic closing")
+    }
+
     private var automaticClosingOptions: some View {
         Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 14) {
             GridRow(alignment: .top) {
@@ -100,13 +120,14 @@ struct SettingsView: View {
             GridRow(alignment: .top) {
                 settingLabel(stableMonitoringText(perWindow: closeAfter, allWindows: closeEvery))
 
-                Picker(monitor.mode == .perWindow ? closeAfter : closeEvery, selection: $monitor.interval) {
+                Picker("Closing interval", selection: $monitor.interval) {
                     ForEach(SweepInterval.allCases) { interval in
                         Text("\(interval.rawValue) min").tag(interval)
                     }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                .frame(width: 330, alignment: .leading)
             }
         }
     }
@@ -288,6 +309,7 @@ struct SettingsView: View {
 
     private func settingLabel(_ label: some View) -> some View {
         label
+            .frame(width: 70, alignment: .leading)
             .padding(.top, 4)
             .accessibilityHidden(true)
     }

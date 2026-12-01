@@ -41,7 +41,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
             showSettings()
         }
 
-        monitor.requestAccessibilityPermission()
+        monitor.requestAccessibilityPermissionOnFirstLaunch()
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -50,7 +50,6 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         showSettings()
-        monitor.requestAccessibilityPermission()
         return false
     }
 
