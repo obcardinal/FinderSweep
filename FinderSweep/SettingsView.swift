@@ -5,6 +5,9 @@ struct SettingsView: View {
     @ObservedObject var monitor: SweepMonitor
     @ObservedObject var startup: StartupPreferences
 
+    private let closeAfter = "Close after"
+    private let closeEvery = "Close every"
+
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             HStack(spacing: 12) {
@@ -17,7 +20,7 @@ struct SettingsView: View {
 
             Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 14) {
                 GridRow(alignment: .top) {
-                    settingLabel("Monitoring")
+                    settingLabel(Text("Monitoring"))
 
                     VStack(alignment: .leading, spacing: 6) {
                         Picker("Monitoring", selection: $monitor.mode) {
@@ -27,16 +30,19 @@ struct SettingsView: View {
                         .pickerStyle(.segmented)
                         .labelsHidden()
 
-                        Text(modeDescription)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
+                        stableMonitoringText(
+                            perWindow: "Each Finder window closes on its own timer.",
+                            allWindows: "A shared timer closes all open Finder windows together."
+                        )
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                     }
                 }
 
                 GridRow(alignment: .top) {
-                    settingLabel(intervalLabel)
+                    settingLabel(stableMonitoringText(perWindow: closeAfter, allWindows: closeEvery))
 
-                    Picker(intervalLabel, selection: $monitor.interval) {
+                    Picker(monitor.mode == .perWindow ? closeAfter : closeEvery, selection: $monitor.interval) {
                         ForEach(SweepInterval.allCases) { interval in
                             Text("\(interval.rawValue) min").tag(interval)
                         }
@@ -72,19 +78,21 @@ struct SettingsView: View {
         }
     }
 
-    private var modeDescription: String {
-        switch monitor.mode {
-        case .perWindow: "Each Finder window closes on its own timer."
-        case .allWindows: "A shared timer closes all open Finder windows together."
+    private func stableMonitoringText(perWindow: String, allWindows: String) -> some View {
+        let isPerWindow = monitor.mode == .perWindow
+        // Both strings contribute to layout so changing modes leaves the grid in place.
+        return ZStack(alignment: .topLeading) {
+            Text(perWindow)
+                .opacity(isPerWindow ? 1 : 0)
+                .accessibilityHidden(!isPerWindow)
+            Text(allWindows)
+                .opacity(isPerWindow ? 0 : 1)
+                .accessibilityHidden(isPerWindow)
         }
     }
 
-    private var intervalLabel: String {
-        monitor.mode == .perWindow ? "Close after" : "Close every"
-    }
-
-    private func settingLabel(_ title: String) -> some View {
-        Text(title)
+    private func settingLabel(_ label: some View) -> some View {
+        label
             .font(.body.weight(.medium))
             .padding(.top, 4)
             .accessibilityHidden(true)
