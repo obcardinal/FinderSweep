@@ -42,11 +42,12 @@ enum FinderSweepAboutPanel {
         var options: [NSApplication.AboutPanelOptionKey: Any] = [
             .applicationName: name,
             .credits: credits(releaseDate: releaseDate),
-            // An empty override prevents AppKit from restoring a duplicate or timestamp build.
-            .version: releaseDate != nil || build == version ? "" : build ?? "",
+            // An empty override hides the internal build number in AppKit's panel.
+            .version: "",
         ]
         if let version {
-            options[.applicationVersion] = version
+            let hasZeroPatch = version.hasSuffix(".0") && version.split(separator: ".").count == 3
+            options[.applicationVersion] = hasZeroPatch ? String(version.dropLast(2)) : version
         }
 
         NSApp.activate()
