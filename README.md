@@ -5,7 +5,7 @@ FinderSweep is a native macOS menu bar utility that closes Finder windows on dem
 ## Use FinderSweep
 
 1. Build and run the `FinderSweep` scheme in Xcode. The FinderSweep icon appears in the menu bar.
-2. Right-click the icon, open **Settings...**, and use **Grant Access** to enable FinderSweep under **System Settings → Privacy & Security → Accessibility**.
+2. FinderSweep requests Accessibility access when it opens. Follow the macOS prompt to enable FinderSweep under **System Settings → Privacy & Security → Accessibility**. You can also request access again with **Grant Access** in FinderSweep Settings.
 3. Left-click the icon to close all Finder windows immediately. Right-click to pause or start automatic closing, open About or Settings, or quit.
 
 Manual closing remains available while automatic closing is paused. Finder stays running and desktop items stay visible.

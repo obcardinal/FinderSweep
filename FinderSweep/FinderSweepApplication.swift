@@ -35,6 +35,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         if !startup.hideMainWindowAtLaunch {
             showSettings()
         }
+
+        monitor.requestAccessibilityPermission()
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -43,6 +45,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         showSettings()
+        monitor.requestAccessibilityPermission()
         return false
     }
 
