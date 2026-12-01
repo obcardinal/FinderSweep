@@ -133,17 +133,20 @@ struct SettingsView: View {
 
                 Spacer()
 
-                Text(shortcutDisplayText)
-                    .font(.body.monospaced())
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("Global shortcut")
-                    .accessibilityValue(shortcutDisplayText)
-
                 if recordingWindowNumber == nil {
-                    Button("Edit…", action: startRecordingShortcut)
-                        .accessibilityLabel("Edit Global Shortcut")
+                    Button(action: startRecordingShortcut) {
+                        Text(globalShortcut.shortcut?.displayText ?? "Set Shortcut…")
+                            .fontWeight(.medium)
+                    }
+                    .accessibilityLabel("Global shortcut")
+                    .accessibilityValue(globalShortcut.shortcut?.displayText ?? "Off")
+                    .help("Change global shortcut")
+
                     shortcutActions
                 } else {
+                    Text(pendingShortcut?.displayText ?? "Press a shortcut…")
+                        .foregroundStyle(.secondary)
+
                     Button("Cancel", action: stopRecordingShortcut)
                         .accessibilityLabel("Cancel Shortcut Recording")
                 }
@@ -155,13 +158,6 @@ struct SettingsView: View {
                 helpText(error)
             }
         }
-    }
-
-    private var shortcutDisplayText: String {
-        if recordingWindowNumber != nil {
-            return pendingShortcut?.displayText ?? "Press a shortcut"
-        }
-        return globalShortcut.shortcut?.displayText ?? "Off"
     }
 
     private var shortcutActions: some View {
@@ -179,6 +175,7 @@ struct SettingsView: View {
             Image(systemName: "ellipsis.circle")
         }
         .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel("Shortcut Actions")
     }
