@@ -12,6 +12,7 @@ struct SettingsView: View {
     @State private var shortcutEventMonitor: Any?
     @State private var pendingShortcut: Shortcut?
     @State private var recordingMessage: String?
+    @State private var sweepFeedbackID: UUID?
 
     private let closeAfter = "Close after"
     private let closeEvery = "Close every"
@@ -59,6 +60,13 @@ struct SettingsView: View {
             }
         }
         .onDisappear(perform: stopRecordingShortcut)
+        .task(id: sweepFeedbackID) {
+            guard let feedbackID = sweepFeedbackID else { return }
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled, sweepFeedbackID == feedbackID {
+                sweepFeedbackID = nil
+            }
+        }
     }
 
     private func sectionHeading(_ title: LocalizedStringKey) -> some View {
@@ -105,13 +113,23 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var sweepButton: some View {
-        let button = Button(action: monitor.closeAllNow) {
-            Image("SweepBroom")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 20, height: 20)
-                .frame(width: 28, height: 28)
+        let button = Button {
+            sweepFeedbackID = UUID()
+            monitor.closeAllNow()
+        } label: {
+            Group {
+                if sweepFeedbackID == nil {
+                    Image("SweepBroom")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                } else {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+            }
+            .frame(width: 20, height: 20)
+            .frame(width: 28, height: 28)
         }
         .buttonBorderShape(.circle)
         .accessibilityLabel("Close All Finder Windows")
