@@ -69,6 +69,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func configureMenu() {
         let pause = makeItem("Pause", action: #selector(togglePause))
+        #if compiler(>=6.4)
+        if #available(macOS 27.0, *) {
+            pause.preferredImageVisibility = .visible
+        }
+        #endif
         pauseItem = pause
         menu.addItem(pause)
         menu.addItem(.separator())
@@ -95,7 +100,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        pauseItem?.title = monitor.isPaused ? "Start" : "Pause"
+        let isPaused = monitor.isPaused
+        pauseItem?.title = isPaused ? "Start" : "Pause"
+        pauseItem?.image = NSImage(
+            systemSymbolName: isPaused ? "play.fill" : "pause.fill",
+            accessibilityDescription: nil
+        )
         button.highlight(true)
         defer { button.highlight(false) }
 
