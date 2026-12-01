@@ -1,6 +1,6 @@
 # FinderSweep
 
-FinderSweep is a native macOS menu bar utility that closes Finder windows on demand or on a schedule. It requires macOS 26 Tahoe or later.
+FinderSweep is a native macOS menu bar utility that closes Finder windows on demand or on a schedule. It requires macOS 14 Sonoma or later. Settings use Liquid Glass on macOS 26 Tahoe and later and standard macOS controls on earlier supported versions.
 
 ## Use FinderSweep
 

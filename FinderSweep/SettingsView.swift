@@ -7,12 +7,7 @@ struct SettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             HStack(spacing: 12) {
-                Image(systemName: "macwindow")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 42, height: 42)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 12))
-                    .accessibilityHidden(true)
+                headingIcon.accessibilityHidden(true)
 
                 Text("Automatic closing")
                     .font(.title2.weight(.semibold))
@@ -58,6 +53,20 @@ struct SettingsView: View {
         .frame(width: 520, alignment: .leading)
     }
 
+    @ViewBuilder
+    private var headingIcon: some View {
+        let icon = Image(systemName: "macwindow")
+            .font(.system(size: 20, weight: .medium))
+            .foregroundStyle(Color.accentColor)
+            .frame(width: 42, height: 42)
+
+        if #available(macOS 26.0, *) {
+            icon.glassEffect(.regular, in: .rect(cornerRadius: 12))
+        } else {
+            icon.background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
     private var modeDescription: String {
         switch monitor.mode {
         case .perWindow: "Each Finder window closes on its own timer."
@@ -99,11 +108,18 @@ struct SettingsView: View {
             Spacer()
 
             if !monitor.hasAccessibilityPermission {
-                Button("Grant Access") {
-                    monitor.requestAccessibilityPermission()
-                }
-                .buttonStyle(.glassProminent)
+                grantAccessButton
             }
+        }
+    }
+
+    @ViewBuilder
+    private var grantAccessButton: some View {
+        let button = Button("Grant Access", action: monitor.requestAccessibilityPermission)
+        if #available(macOS 26.0, *) {
+            button.buttonStyle(.glassProminent)
+        } else {
+            button.buttonStyle(.borderedProminent)
         }
     }
 }
