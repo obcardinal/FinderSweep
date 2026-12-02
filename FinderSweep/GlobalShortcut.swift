@@ -22,6 +22,29 @@ struct Shortcut: Codable, Equatable {
         return symbols + keyName
     }
 
+    var spokenText: String {
+        var names: [String] = []
+        if modifiers & UInt32(controlKey) != 0 { names.append("Control") }
+        if modifiers & UInt32(optionKey) != 0 { names.append("Option") }
+        if modifiers & UInt32(shiftKey) != 0 { names.append("Shift") }
+        if modifiers & UInt32(cmdKey) != 0 { names.append("Command") }
+
+        let spokenKey: String = switch Int(keyCode) {
+        case kVK_Return: "Return"
+        case kVK_ANSI_KeypadEnter: "Keypad Enter"
+        case kVK_Tab: "Tab"
+        case kVK_Delete: "Delete"
+        case kVK_ForwardDelete: "Forward Delete"
+        case kVK_LeftArrow: "Left Arrow"
+        case kVK_RightArrow: "Right Arrow"
+        case kVK_UpArrow: "Up Arrow"
+        case kVK_DownArrow: "Down Arrow"
+        default: keyName
+        }
+        names.append(spokenKey)
+        return names.joined(separator: ", ")
+    }
+
     init?(event: NSEvent) {
         guard event.type == .keyDown, !event.isARepeat, event.keyCode != UInt16(kVK_Escape) else {
             return nil

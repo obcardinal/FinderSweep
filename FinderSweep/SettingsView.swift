@@ -13,44 +13,50 @@ struct SettingsView: View {
     @State private var pendingShortcut: Shortcut?
     @State private var recordingMessage: String?
     @State private var sweepFeedbackID: UUID?
-
-    private let closeAfter = "Close after"
-    private let closeEvery = "Close every"
-    private let sectionHeadingSpacing: CGFloat = 22
+    @State private var sweepFeedback: ManualSweepResult?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: sectionHeadingSpacing) {
-                sectionHeading("System")
-                systemOptions
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            if !monitor.hasAccessibilityPermission { permissionPrompt }
 
-            Divider()
-
-            VStack(alignment: .leading, spacing: sectionHeadingSpacing) {
-                sectionHeading("Automatic closing")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .trailing) {
-                        automaticClosingToggle
-                    }
-
+            settingsGroup {
+                HStack {
+                    sectionHeading("Automatic closing", symbol: "timer")
+                    Spacer()
+                    automaticClosingToggle
+                }
+                Divider()
                 automaticClosingOptions
             }
 
-            Divider()
-
-            VStack(alignment: .leading, spacing: sectionHeadingSpacing) {
-                sectionHeading("Manual closing")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .trailing) {
-                        sweepButton
-                    }
-
+            settingsGroup {
+                HStack(spacing: 12) {
+                    sectionHeading("Manual closing", symbol: "hand.tap")
+                    Spacer()
+                    sweepButton
+                }
+                Divider()
                 shortcutControls
+                if let sweepFeedback { helpText(feedbackMessage(for: sweepFeedback)) }
+            }
+
+            settingsGroup {
+                sectionHeading("Startup & menu bar", symbol: "menubar.rectangle")
+                Divider()
+                systemOptions
+            }
+
+            if monitor.hasAccessibilityPermission {
+                Label("Accessibility access granted", systemImage: "checkmark.shield")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 4)
             }
         }
-        .padding(24)
+        .padding(18)
         .frame(width: 520, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(Color(nsColor: .windowBackgroundColor))
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
             stopRecordingShortcut()
         }
@@ -67,17 +73,37 @@ struct SettingsView: View {
         .onDisappear(perform: stopRecordingShortcut)
         .task(id: sweepFeedbackID) {
             guard let feedbackID = sweepFeedbackID else { return }
-            try? await Task.sleep(for: .seconds(1))
+            try? await Task.sleep(for: .seconds(4))
             if !Task.isCancelled, sweepFeedbackID == feedbackID {
+                sweepFeedback = nil
                 sweepFeedbackID = nil
             }
         }
     }
 
-    private func sectionHeading(_ title: LocalizedStringKey) -> some View {
-        Text(title)
-            .font(.system(size: 15, weight: .semibold))
-            .accessibilityAddTraits(.isHeader)
+    private func settingsGroup<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 12, content: content)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(.primary.opacity(0.10), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+    }
+
+    private func sectionHeading(_ title: LocalizedStringKey, symbol: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 19)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 
     private var automaticClosingToggle: some View {
@@ -96,29 +122,21 @@ struct SettingsView: View {
     }
 
     private var automaticClosingOptions: some View {
-        Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 14) {
-            GridRow(alignment: .top) {
-                settingLabel(Text("Monitoring"))
+        Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 10) {
+            GridRow {
+                settingLabel(Text("Timer mode"))
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Picker("Monitoring", selection: $monitor.mode) {
-                        Text("Per window").tag(SweepMode.perWindow)
-                        Text("All windows").tag(SweepMode.allWindows)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-
-                    stableMonitoringText(
-                        perWindow: "Each Finder window closes on its own timer.",
-                        allWindows: "A shared timer closes all open Finder windows together."
-                    )
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                Picker("Timer mode", selection: $monitor.mode) {
+                    Text("Per window").tag(SweepMode.perWindow)
+                    Text("All windows").tag(SweepMode.allWindows)
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            GridRow(alignment: .top) {
-                settingLabel(stableMonitoringText(perWindow: closeAfter, allWindows: closeEvery))
+            GridRow {
+                settingLabel(Text(monitor.mode == .perWindow ? "Close after" : "Close every"))
 
                 Picker("Closing interval", selection: $monitor.interval) {
                     ForEach(SweepInterval.allCases) { interval in
@@ -127,39 +145,74 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 330, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            GridRow {
+                Color.clear
+                    .gridCellUnsizedAxes([.horizontal, .vertical])
+                    .accessibilityHidden(true)
+                helpText(timerExplanation)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
 
-    @ViewBuilder
-    private var sweepButton: some View {
-        let button = Button {
-            sweepFeedbackID = UUID()
-            monitor.closeAllNow()
-        } label: {
-            Group {
-                if sweepFeedbackID == nil {
-                    Image("SweepBroom")
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                } else {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 16, weight: .semibold))
-                }
-            }
-            .frame(width: 20, height: 20)
-            .frame(width: 28, height: 28)
+    private var timerExplanation: String {
+        if monitor.isPaused {
+            return "Timers are paused. You can still close windows manually."
         }
-        .buttonBorderShape(.circle)
-        .accessibilityLabel("Close All Finder Windows")
-        .help("Close all Finder windows")
+        switch monitor.mode {
+        case .perWindow: return "Each Finder window has its own countdown."
+        case .allWindows: return "One countdown closes all open Finder windows together."
+        }
+    }
 
-        if #available(macOS 26.0, *) {
-            button.buttonStyle(.glass)
-        } else {
-            button.buttonStyle(.bordered)
+    private func settingLabel(_ label: Text) -> some View {
+        label.frame(minWidth: 80, alignment: .leading)
+            .accessibilityHidden(true)
+    }
+
+    private var sweepButton: some View {
+        Button {
+            monitor.closeAllNow { result in
+                sweepFeedback = result
+                sweepFeedbackID = UUID()
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Group {
+                    if case .requested = sweepFeedback {
+                        Image(systemName: "checkmark").fontWeight(.semibold)
+                    } else {
+                        Image("SweepBroom")
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                    }
+                }
+                .frame(width: 15, height: 15)
+                Text("Close All Finder Windows")
+            }
+        }
+        .accessibilityLabel("Close All Finder Windows")
+        .help("Close every open Finder window now")
+    }
+
+    private func feedbackMessage(for result: ManualSweepResult) -> String {
+        switch result {
+        case .noWindows:
+            return "No Finder windows are open."
+        case .requested(let count), .partiallyRequested(let count):
+            let message = count == 1
+                ? "Sent a close request for one window."
+                : "Sent close requests for \(count) windows."
+            if case .partiallyRequested = result { return message + " Some windows may still be open." }
+            return message
+        case .failed:
+            return monitor.hasAccessibilityPermission
+                ? "Finder couldn’t complete the request. Try again."
+                : "Grant Accessibility access to close Finder windows."
         }
     }
 
@@ -177,7 +230,7 @@ struct SettingsView: View {
                             .fontWeight(.medium)
                     }
                     .accessibilityLabel("Global shortcut")
-                    .accessibilityValue(globalShortcut.shortcut?.displayText ?? "Off")
+                    .accessibilityValue(globalShortcut.shortcut?.spokenText ?? "Off")
                     .help("Change global shortcut")
 
                     shortcutActions
@@ -294,26 +347,6 @@ struct SettingsView: View {
         globalShortcut.endRecording()
     }
 
-    private func stableMonitoringText(perWindow: String, allWindows: String) -> some View {
-        let isPerWindow = monitor.mode == .perWindow
-        // Both strings contribute to layout so changing modes leaves the grid in place.
-        return ZStack(alignment: .topLeading) {
-            Text(perWindow)
-                .opacity(isPerWindow ? 1 : 0)
-                .accessibilityHidden(!isPerWindow)
-            Text(allWindows)
-                .opacity(isPerWindow ? 0 : 1)
-                .accessibilityHidden(isPerWindow)
-        }
-    }
-
-    private func settingLabel(_ label: some View) -> some View {
-        label
-            .frame(width: 70, alignment: .leading)
-            .padding(.top, 4)
-            .accessibilityHidden(true)
-    }
-
     private var systemOptions: some View {
         VStack(alignment: .leading, spacing: 10) {
             startupToggle("Open at Login", isOn: Binding(
@@ -334,15 +367,18 @@ struct SettingsView: View {
                 }
             }
 
-            startupToggle("Hide main window at launch", isOn: $startup.hideMainWindowAtLaunch)
-            startupToggle("Hide menu bar icon", isOn: $startup.hideMenuBarIcon)
+            startupToggle("Show Settings at launch", isOn: Binding(
+                get: { !startup.hideMainWindowAtLaunch },
+                set: { startup.hideMainWindowAtLaunch = !$0 }
+            ))
+            startupToggle("Show menu bar icon", isOn: Binding(
+                get: { !startup.hideMenuBarIcon },
+                set: { startup.hideMenuBarIcon = !$0 }
+            ))
 
             if startup.hideMenuBarIcon {
-                helpText("Open FinderSweep again from Finder to show Settings.")
+                helpText("To reopen Settings, open FinderSweep from Applications.")
             }
-
-            accessibilityStatus
-                .padding(.top, 6)
         }
         .toggleStyle(.switch)
     }
@@ -362,32 +398,24 @@ struct SettingsView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var accessibilityStatus: some View {
+    private var permissionPrompt: some View {
         HStack(spacing: 10) {
-            Image(systemName: monitor.hasAccessibilityPermission ? "checkmark.shield" : "exclamationmark.shield")
-                .font(.system(size: 18))
+            Image(systemName: "lock.shield")
+                .font(.title2)
                 .foregroundStyle(.secondary)
-                .frame(width: 24)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("Accessibility")
-                    .font(.body.weight(.medium))
-
-                Text(monitor.hasAccessibilityPermission
-                     ? "FinderSweep can close Finder windows."
-                     : "Allow FinderSweep to close Finder windows.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                Text("Accessibility access required").font(.headline)
+                helpText("Allow FinderSweep to close Finder windows.")
             }
             .accessibilityElement(children: .combine)
 
             Spacer()
-
-            if !monitor.hasAccessibilityPermission {
-                grantAccessButton
-            }
+            grantAccessButton
         }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
     }
 
     @ViewBuilder

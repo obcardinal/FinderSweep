@@ -6,15 +6,15 @@ FinderSweep is a native macOS menu bar utility that closes Finder windows on dem
 
 1. Build and run the `FinderSweep` scheme in Xcode. The FinderSweep icon appears in the menu bar.
 2. The signed release requests Accessibility access the first time it opens. Follow the macOS prompt to enable FinderSweep under **System Settings → Privacy & Security → Accessibility**. Use **Grant Access** in FinderSweep Settings to request access again or to enable it for a development build.
-3. Left-click the icon, press **Control–Option–Command–W**, or click the broom in Settings to close all Finder windows immediately. Right-click the menu bar icon to pause or start automatic closing, open About or Settings, or quit.
+3. Left-click the icon, press **Control–Option–Command–W**, or click **Close All Finder Windows** in Settings to close the windows immediately. Right-click the menu bar icon to pause or start automatic closing, open About or Settings, or quit.
 
 Change or disable the global keyboard shortcut in Settings. Manual closing remains available while automatic closing is paused. Finder stays running and desktop items stay visible.
 
 ## Startup and menu bar
 
 - **Open at Login** is on by default. macOS manages the login item, and System Settings may request approval.
-- **Hide main window at launch** is on by default. Turn it off to show Settings when FinderSweep launches.
-- **Hide menu bar icon** is off by default. With the icon hidden, FinderSweep keeps running. Open FinderSweep again from Finder to show Settings and restore the icon.
+- **Show Settings at launch** is off by default. Turn it on to open Settings when FinderSweep launches.
+- **Show menu bar icon** is on by default. FinderSweep keeps running when the icon is hidden. To restore it, reopen FinderSweep from Finder and turn on **Show menu bar icon** in Settings.
 
 ## Automatic closing
 

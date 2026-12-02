@@ -94,16 +94,20 @@ final class SweepMonitor: ObservableObject {
         restartPolling()
     }
 
-    func closeAllNow() {
+    func closeAllNow(completion: ((ManualSweepResult) -> Void)? = nil) {
         guard AXIsProcessTrusted() else {
             requestAccessibilityPermission()
+            completion?(.failed)
             return
         }
         guard manualCloseTask == nil else { return }
 
         manualCloseTask = Task { [weak self, finder] in
-            await finder.closeAllWindows()
+            let result = await finder.closeAllWindows()
             self?.manualCloseTask = nil
+            if !Task.isCancelled {
+                completion?(result)
+            }
         }
     }
 
