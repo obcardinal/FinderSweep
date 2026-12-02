@@ -126,26 +126,23 @@ struct SettingsView: View {
             GridRow {
                 settingLabel(Text("Timer mode"))
 
-                Picker("Timer mode", selection: $monitor.mode) {
-                    Text("Per window").tag(SweepMode.perWindow)
-                    Text("All windows").tag(SweepMode.allWindows)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: .infinity, alignment: .leading)
+                CapsulePicker(
+                    title: "Timer mode",
+                    options: SweepMode.allCases,
+                    selection: $monitor.mode,
+                    label: { $0 == .perWindow ? "Per window" : "All windows" }
+                )
             }
 
             GridRow {
                 settingLabel(Text(monitor.mode == .perWindow ? "Close after" : "Close every"))
 
-                Picker("Closing interval", selection: $monitor.interval) {
-                    ForEach(SweepInterval.allCases) { interval in
-                        Text("\(interval.rawValue) min").tag(interval)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: .infinity, alignment: .leading)
+                CapsulePicker(
+                    title: "Closing interval",
+                    options: SweepInterval.allCases,
+                    selection: $monitor.interval,
+                    label: { "\($0.rawValue) min" }
+                )
             }
 
             GridRow {
@@ -194,7 +191,9 @@ struct SettingsView: View {
                 .frame(width: 15, height: 15)
                 Text("Close All Finder Windows")
             }
+            .padding(.horizontal, 3)
         }
+        .modifier(SettingsCapsuleStyle())
         .accessibilityLabel("Close All Finder Windows")
         .help("Close every open Finder window now")
     }
@@ -229,6 +228,7 @@ struct SettingsView: View {
                         Text(globalShortcut.shortcut?.displayText ?? "Set Shortcut…")
                             .fontWeight(.medium)
                     }
+                    .modifier(SettingsCapsuleStyle())
                     .accessibilityLabel("Global shortcut")
                     .accessibilityValue(globalShortcut.shortcut?.spokenText ?? "Off")
                     .help("Change global shortcut")
@@ -239,6 +239,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
 
                     Button("Cancel", action: stopRecordingShortcut)
+                        .modifier(SettingsCapsuleStyle())
                         .accessibilityLabel("Cancel Shortcut Recording")
                 }
             }
@@ -361,6 +362,7 @@ struct SettingsView: View {
 
                     if startup.needsLoginItemApproval {
                         Button("System Settings", action: startup.openLoginItemSettings)
+                            .modifier(SettingsCapsuleStyle())
                             .controlSize(.small)
                             .fixedSize()
                     }
@@ -418,13 +420,91 @@ struct SettingsView: View {
         .padding(.vertical, 4)
     }
 
-    @ViewBuilder
     private var grantAccessButton: some View {
-        let button = Button("Grant Access", action: monitor.requestAccessibilityPermission)
+        Button("Grant Access", action: monitor.requestAccessibilityPermission)
+            .modifier(SettingsCapsuleStyle(prominent: true))
+    }
+}
+
+private struct SettingsCapsuleStyle: ViewModifier {
+    var prominent = false
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
-            button.buttonStyle(.glassProminent)
+            if prominent {
+                content.buttonStyle(.glassProminent).buttonBorderShape(.capsule)
+            } else {
+                content.buttonStyle(.glass).buttonBorderShape(.capsule)
+            }
+        } else if prominent {
+            content.buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
         } else {
-            button.buttonStyle(.borderedProminent)
+            content.buttonStyle(.bordered).buttonBorderShape(.capsule)
         }
+    }
+}
+
+private struct CapsulePicker<Option: Hashable>: View {
+    let title: String
+    let options: [Option]
+    @Binding var selection: Option
+    let label: (Option) -> String
+
+    @FocusState private var hasFocus: Bool
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.self) { option in
+                Button {
+                    select(option)
+                } label: {
+                    Text(label(option))
+                        .font(.system(size: 12, weight: selection == option ? .semibold : .regular))
+                        .foregroundStyle(selection == option ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 23)
+                        .background {
+                            if selection == option { Capsule().fill(Color.accentColor) }
+                        }
+                        .overlay {
+                            if hasFocus && selection == option {
+                                Capsule().inset(by: 2).stroke(.white, lineWidth: 1.5)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .focusable(false)
+                .accessibilityAddTraits(selection == option ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .fixedSize()
+        .background(.primary.opacity(0.065), in: Capsule())
+        .overlay {
+            Capsule()
+                .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .focusable()
+        .focused($hasFocus)
+        .focusEffectDisabled()
+        .onKeyPress(.leftArrow) { step(by: -1) }
+        .onKeyPress(.rightArrow) { step(by: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(title))
+    }
+
+    private func select(_ option: Option) {
+        Task { @MainActor in selection = option }
+    }
+
+    private func step(by offset: Int) -> KeyPress.Result {
+        guard let index = options.firstIndex(of: selection) else { return .ignored }
+        let next = index + offset
+        if options.indices.contains(next) { select(options[next]) }
+        return .handled
     }
 }

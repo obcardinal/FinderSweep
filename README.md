@@ -2,6 +2,8 @@
 
 FinderSweep is a native macOS menu bar utility that closes Finder windows on demand or on a schedule. It requires macOS 14 Sonoma or later.
 
+<img src="docs/settings.png" width="520" alt="FinderSweep Settings with controls for automatic closing, manual closing, startup, and menu bar visibility.">
+
 ## Use FinderSweep
 
 1. Build and run the `FinderSweep` scheme in Xcode. The FinderSweep icon appears in the menu bar.
