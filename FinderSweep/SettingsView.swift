@@ -451,8 +451,6 @@ private struct CapsulePicker<Option: Hashable>: View {
     @Binding var selection: Option
     let label: (Option) -> String
 
-    @FocusState private var hasFocus: Bool
-
     var body: some View {
         HStack(spacing: 2) {
             ForEach(options, id: \.self) { option in
@@ -466,12 +464,6 @@ private struct CapsulePicker<Option: Hashable>: View {
                         .frame(minHeight: 23)
                         .background {
                             if selection == option { Capsule().fill(Color.accentColor) }
-                        }
-                        .overlay {
-                            if hasFocus && selection == option {
-                                Capsule().inset(by: 2).stroke(.white, lineWidth: 1.5)
-                                    .allowsHitTesting(false)
-                            }
                         }
                         .contentShape(Capsule())
                 }
@@ -489,7 +481,6 @@ private struct CapsulePicker<Option: Hashable>: View {
                 .allowsHitTesting(false)
         }
         .focusable()
-        .focused($hasFocus)
         .focusEffectDisabled()
         .onKeyPress(.leftArrow) { step(by: -1) }
         .onKeyPress(.rightArrow) { step(by: 1) }
